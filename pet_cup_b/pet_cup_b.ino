@@ -327,7 +327,7 @@ void failCylinder(uint8_t i, const char* code, uint32_t now) {
 
 void failSensorConflict(uint8_t i, uint32_t now) {
   char detail[72];
-  snprintf(detail, sizeof(detail), "%s HOME GPIO%u + EXT GPIO%u both ACTIVE(LOW)", cylinder[i].name,
+  snprintf(detail, sizeof(detail), "%s HOME GPIO%u + EXT GPIO%u both ACTIVE(HIGH)", cylinder[i].name,
            (unsigned)homeInput[i].pin, (unsigned)extInput[i].pin);
   failCylinderEx(i, "SENSOR_COMBO_BOTH_ACTIVE", detail, now);
 }
@@ -434,10 +434,10 @@ bool anyAutoHoming() {
 
 const char* comboText(uint8_t i) {
   const bool h = homeInput[i].active(), e = extInput[i].active();
-  if (h && e) return "CONFLICT_LOW_LOW";
-  if (h) return "HOME_LOW_HIGH";
-  if (e) return "EXT_HIGH_LOW";
-  return "UNKNOWN_HIGH_HIGH";
+  if (h && e) return "CONFLICT_HIGH_HIGH";
+  if (h) return "HOME_HIGH_LOW";
+  if (e) return "EXT_LOW_HIGH";
+  return "UNKNOWN_LOW_LOW";
 }
 
 const char* posText(uint8_t i) {
@@ -901,7 +901,7 @@ const char PAGE[] PROGMEM =
 "<div class=\"actions\" style=\"margin-top:12px\"><button id=\"verifyAuto\" class=\"btn\" data-control disabled onclick=\"verify(this,'auto')\">验证 K1–K3</button><button id=\"verifyK4\" class=\"btn\" data-control disabled onclick=\"verify(this,'k4')\">验证 K4</button></div></details></div>\n"
 "<div class=\"card\"><div class=\"card-head\"><h2>连接状态</h2></div>\n"
 "<div class=\"detail-row\"><span>设备通信</span><span id=\"diagConnection\">等待连接</span></div><div class=\"detail-row\"><span>最近通信</span><span id=\"diagLast\">—</span></div><div class=\"detail-row\"><span>路由器</span><span id=\"wifi\">—</span></div><div class=\"detail-row\"><span>设备热点</span><span id=\"ap\">—</span></div></div>\n"
-"<div class=\"card\"><h2>高级信息</h2><details><summary>输入电平与故障详情</summary><p class=\"small\">原始电平 0 = LOW，1 = HIGH；有效电平为 0。状态可能因去抖与瞬时原始值不同。</p>\n"
+"<div class=\"card\"><h2>高级信息</h2><details><summary>输入电平与故障详情</summary><p class=\"small\">原始电平 0 = LOW，1 = HIGH；磁性开关高电平有效，启动按钮低电平有效。上拉输入断线可能误判为有效。状态可能因去抖与瞬时原始值不同。</p>\n"
 "<div style=\"overflow-x:auto\"><table><thead><tr><th>通道</th><th>原位 HOME</th><th>伸出 EXT</th></tr></thead><tbody id=\"inputs\"></tbody></table></div><div id=\"faultDetails\" class=\"raw\"></div></details>\n"
 "<details><summary>生产记录</summary><div style=\"overflow-x:auto\"><table><thead><tr><th>序号</th><th>结果</th><th>耗时</th><th>原因</th></tr></thead><tbody id=\"cycleLog\"></tbody></table></div></details>\n"
 "<details><summary>事件记录</summary><div id=\"events\" class=\"raw\"></div></details></div>\n"
@@ -1295,8 +1295,8 @@ void setup() {
   // GPIO34/35/36/39 are input-only with no internal pull resistors.
   const bool internalPullup[4] = {true, false, false, true};
   for (uint8_t i = 0; i < 4; ++i) {
-    homeInput[i].begin(HOME_PINS[i], internalPullup[i], LOW);
-    extInput[i].begin(EXT_PINS[i], internalPullup[i], LOW);
+    homeInput[i].begin(HOME_PINS[i], internalPullup[i], HIGH);
+    extInput[i].begin(EXT_PINS[i], internalPullup[i], HIGH);
   }
   startInput.begin(START_PIN, true, LOW);
   pinMode(UV_PIN, OUTPUT);

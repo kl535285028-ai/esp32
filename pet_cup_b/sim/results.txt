@@ -1,32 +1,38 @@
-T1 active-LOW sensors, clean boot and operator start
+T1 active-HIGH sensors, clean boot and operator start
   PASS  inputs not ready after 100 ms
   PASS  UI phase = SAMPLING
   PASS  stable HOME signals enter READY
   PASS  boot never energizes any relay or starts a trial
   PASS  HOME indicated without claiming sensor verification
-  PASS  LOW is active and HIGH is inactive
+  PASS  HIGH is active and LOW is inactive
   PASS  HOME combo matches electrical levels
   PASS  operator may start after clean HOME
   PASS  production start accepted
   PASS  production cycle completed, back to READY
   PASS  relay released after cycle
+T1a K2 waits for both high-active EXT inputs
+  PASS  operator starts sequence
+  PASS  K1/K3 energized and K2 off while K3 EXT is inactive
+  PASS  K2 energizes only after K1 and K3 EXT activate
+  PASS  K1/K2/K3 relays release after K2 EXT activates
+  PASS  cycle waits for HOME and returns READY
 T1b inputs settle after power-on
-  PASS  startup waits for stable LOW without latching transient levels
+  PASS  startup waits for stable HIGH without latching transient levels
 T1c physical K2/K3 GPIO assignments
   PASS  GPIO36/39 select K2 EXT and GPIO34/35 select K3 HOME
   PASS  GPIO36/39 select K2 HOME and GPIO34/35 select K3 EXT
-T2 LOW+LOW on K2 at boot is a latched conflict
+T2 HIGH+HIGH on K2 at boot is a latched conflict
   PASS  K2 faulted
-  PASS  fault reports LOW and both pins
+  PASS  fault reports HIGH and both pins
   PASS  start blocked
   PASS  reset refused while conflict persists
   PASS  fault stays latched after inputs recover
   PASS  reset accepted once the conflict is gone
   PASS  stable HOME enters READY after reset
   PASS  reset never starts a trial
-T3 HIGH+HIGH at boot: release and wait for HOME
+T3 LOW+LOW at boot: release and wait for HOME
   PASS  K3 homed without ever energizing relay
-T4 disconnected or stuck HOME signal
+T4 inactive HOME signal
   PASS  HOME_TIMEOUT names K1 HOME GPIO32
   PASS  homing never energized relay
 T5 unstable input (K1 HOME flapping 5 ms)
@@ -45,4 +51,4 @@ T8 explicit manual sensor verification
   PASS  operator can request K4 verification
   PASS  K4 moved and returned with both sensors observed
 
-Passed 36  Failed 0
+Passed 41  Failed 0

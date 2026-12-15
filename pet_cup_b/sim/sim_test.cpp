@@ -34,8 +34,8 @@ static void drive() {
     if (plant[i].homeStuck) h = true;
     if (plant[i].extStuck) e = true;
     if (plant[i].flapHome) h = (sim.now / plant[i].flapHome) % 2;
-    sim.level[HOME_PINS[i]] = h ? LOW : HIGH;
-    sim.level[EXT_PINS[i]] = e ? LOW : HIGH;
+    sim.level[HOME_PINS[i]] = h ? HIGH : LOW;
+    sim.level[EXT_PINS[i]] = e ? HIGH : LOW;
   }
   sim.level[START_PIN] = HIGH;  // released (active LOW)
 }
@@ -78,7 +78,7 @@ static void bootFresh(int p1 = 0, int p2 = 0, int p3 = 0, int p4 = 0) { resetAll
 static bool anyEnergized() { for (int i = 0; i < 4; ++i) if (relayEnergizedMs[i]) return true; return false; }
 
 int main() {
-  printf("T1 active-LOW sensors, clean boot and operator start\n");
+  printf("T1 active-HIGH sensors, clean boot and operator start\n");
   bootFresh();
   run(100);
   CHECK(!startupInputsReady, "inputs not ready after 100 ms");
@@ -87,8 +87,8 @@ int main() {
   CHECK(startupInputsReady && autoState == AutoState::READY, "stable HOME signals enter READY");
   CHECK(!anyEnergized(), "boot never energizes any relay or starts a trial");
   CHECK(cylinder[K1].posConfirmed && !sensorsVerified(K1), "HOME indicated without claiming sensor verification");
-  CHECK(homeInput[K1].active() && !extInput[K1].active(), "LOW is active and HIGH is inactive");
-  CHECK(contains(api(), "\"combo\":\"HOME_LOW_HIGH\""), "HOME combo matches electrical levels");
+  CHECK(homeInput[K1].active() && !extInput[K1].active(), "HIGH is active and LOW is inactive");
+  CHECK(contains(api(), "\"combo\":\"HOME_HIGH_LOW\""), "HOME combo matches electrical levels");
   String r;
   CHECK(canStartAutomatic(r), "operator may start after clean HOME");
   keepAlive();
@@ -97,36 +97,55 @@ int main() {
   CHECK(cycleCount == 1 && autoState == AutoState::READY, "production cycle completed, back to READY");
   CHECK(sim.out[RELAY_PINS[0]] == HIGH, "relay released after cycle");
 
+  printf("T1a K2 waits for both high-active EXT inputs\n");
+  bootFresh();
+  run(1000);
+  plant[K3].stuck = true;
+  CHECK(server.call("/auto/start") == 202, "operator starts sequence");
+  run(1200);
+  CHECK(sim.out[16] == LOW && sim.out[18] == LOW && sim.out[17] == HIGH &&
+        extInput[K1].active() && !extInput[K3].active(),
+        "K1/K3 energized and K2 off while K3 EXT is inactive");
+  plant[K3].stuck = false;
+  run(1000);
+  CHECK(sim.out[16] == LOW && sim.out[18] == LOW && sim.out[17] == LOW,
+        "K2 energizes only after K1 and K3 EXT activate");
+  run(850);
+  CHECK(sim.out[16] == HIGH && sim.out[17] == HIGH && sim.out[18] == HIGH,
+        "K1/K2/K3 relays release after K2 EXT activates");
+  run(1000);
+  CHECK(cycleCount == 1 && autoState == AutoState::READY, "cycle waits for HOME and returns READY");
+
   printf("T1b inputs settle after power-on\n");
   bootFresh();
   plant[0].flapHome = 5;
   run(400);
   plant[0].flapHome = 0;
   run(600);
-  CHECK(autoState == AutoState::READY && !anyEnergized(), "startup waits for stable LOW without latching transient levels");
+  CHECK(autoState == AutoState::READY && !anyEnergized(), "startup waits for stable HIGH without latching transient levels");
 
   printf("T1c physical K2/K3 GPIO assignments\n");
   bootFresh();
-  sim.level[36] = HIGH; sim.level[39] = LOW;
-  sim.level[34] = LOW;  sim.level[35] = HIGH;
+  sim.level[36] = LOW;  sim.level[39] = HIGH;
+  sim.level[34] = HIGH; sim.level[35] = LOW;
   for (int t = 0; t < 800; ++t) { ++sim.now; loop(); }
   CHECK(!homeInput[K2].active() && extInput[K2].active() &&
         homeInput[K3].active() && !extInput[K3].active(),
         "GPIO36/39 select K2 EXT and GPIO34/35 select K3 HOME");
   bootFresh();
-  sim.level[36] = LOW;  sim.level[39] = HIGH;
-  sim.level[34] = HIGH; sim.level[35] = LOW;
+  sim.level[36] = HIGH; sim.level[39] = LOW;
+  sim.level[34] = LOW;  sim.level[35] = HIGH;
   for (int t = 0; t < 800; ++t) { ++sim.now; loop(); }
   CHECK(homeInput[K2].active() && !extInput[K2].active() &&
         !homeInput[K3].active() && extInput[K3].active(),
         "GPIO36/39 select K2 HOME and GPIO34/35 select K3 EXT");
 
-  printf("T2 LOW+LOW on K2 at boot is a latched conflict\n");
+  printf("T2 HIGH+HIGH on K2 at boot is a latched conflict\n");
   bootFresh();
   plant[1].homeStuck = true; plant[1].extStuck = true;
   run(1000);
   CHECK(cylinder[K2].motion == Motion::FAULT, "K2 faulted");
-  CHECK(contains(cylinder[K2].fault, "ACTIVE(LOW)") && contains(cylinder[K2].fault, "GPIO36") && contains(cylinder[K2].fault, "GPIO39"), "fault reports LOW and both pins");
+  CHECK(contains(cylinder[K2].fault, "ACTIVE(HIGH)") && contains(cylinder[K2].fault, "GPIO36") && contains(cylinder[K2].fault, "GPIO39"), "fault reports HIGH and both pins");
   CHECK(!canStartAutomatic(r), "start blocked");
   keepAlive();
   CHECK(server.call("/fault/reset") == 409, "reset refused while conflict persists");
@@ -138,12 +157,12 @@ int main() {
   CHECK(autoState == AutoState::READY, "stable HOME enters READY after reset");
   CHECK(!anyEnergized(), "reset never starts a trial");
 
-  printf("T3 HIGH+HIGH at boot: release and wait for HOME\n");
+  printf("T3 LOW+LOW at boot: release and wait for HOME\n");
   bootFresh(0, 0, 400, 0);
   run(1500);
   CHECK(cylinder[K3].motion == Motion::AT_HOME && relayEnergizedMs[2] == 0, "K3 homed without ever energizing relay");
 
-  printf("T4 disconnected or stuck HOME signal\n");
+  printf("T4 inactive HOME signal\n");
   bootFresh(400, 0, 0, 0);
   plant[0].stuck = true;
   run(13000);
