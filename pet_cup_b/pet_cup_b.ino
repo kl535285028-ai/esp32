@@ -799,252 +799,178 @@ String makeStatusJson() {
 }
 
 const char PAGE[] PROGMEM = R"HTML(<!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8">
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>PET CUP HMI</title>
+<title>PET CUP 控制台</title>
 <style>
-:root{--bg:#0f1720;--s1:#17222e;--s2:#1e2c3a;--ink:#e8eef4;--mut:#8497a9;--line:#2a3a4a;
---ok:#22c58b;--warn:#f0b429;--bad:#f0546a;--info:#4aa3ff}
+:root{color-scheme:dark;--bg:#0b1118;--panel:#151e28;--line:#293440;--text:#eef3f4;--muted:#a3b0bb;--accent:#77d7be;--red:#ff8b89;--amber:#f2c578}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;background:var(--bg);color:var(--ink);font:14px -apple-system,system-ui,"Segoe UI",sans-serif;
--webkit-text-size-adjust:100%;overscroll-behavior-y:none}
-body{padding:env(safe-area-inset-top) env(safe-area-inset-right) calc(64px + env(safe-area-inset-bottom)) env(safe-area-inset-left)}
-button{font:inherit}
-header{position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 10px;border-bottom:1px solid var(--line)}
-header h1{font-size:13px;margin:0 0 6px;letter-spacing:.06em;color:var(--mut)}
-.chips{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
-.chip{background:var(--s1);border:1px solid var(--line);border-left:4px solid var(--mut);border-radius:8px;padding:6px 8px;min-width:0}
-.chip small{display:block;font-size:10px;color:var(--mut);letter-spacing:.08em}
-.chip b{display:block;font-size:13px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.chip.ok{border-left-color:var(--ok)}.chip.warn{border-left-color:var(--warn)}.chip.bad{border-left-color:var(--bad)}.chip.info{border-left-color:var(--info)}
-.chip.ok b{color:var(--ok)}.chip.warn b{color:var(--warn)}.chip.bad b{color:var(--bad)}.chip.info b{color:var(--info)}
-#banner{display:none;margin:8px 10px 0;padding:10px;border-radius:8px;background:#3a1a22;border:1px solid var(--bad);color:#ffc9d1;font-weight:600}
-#banner.show{display:block}
-main{padding:8px 10px}
-.view{display:none}.view.on{display:block}
-.card{background:var(--s1);border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:8px}
-.card h2{font-size:12px;margin:0 0 8px;color:var(--mut);letter-spacing:.08em}
-.flow{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
-.step{background:var(--s2);border:1px solid var(--line);border-radius:8px;padding:8px;text-align:center}
-.step b{display:block;font-size:18px}.step span{display:block;font-size:10px;color:var(--mut);margin-top:2px}
-.step.active{border-color:var(--info);background:#16304a}
-.step.active b{color:var(--info)}
-.step.done{border-color:var(--ok)}.step.done b{color:var(--ok)}
-.step.bad{border-color:var(--bad);background:#3a1a22}.step.bad b{color:var(--bad)}
-.bar{height:4px;background:var(--s2);border-radius:2px;margin-top:8px;overflow:hidden}
-.bar i{display:block;height:100%;width:0;background:var(--info);transition:width .4s}
-.row{display:flex;gap:8px;flex-wrap:wrap}
-.btn{flex:1;min-width:96px;min-height:48px;border:0;border-radius:10px;background:var(--info);color:#04121f;font-weight:800;
-touch-action:manipulation;transition:transform .12s,filter .12s}
-.btn:active{transform:scale(.96);filter:brightness(1.2)}
-.btn:disabled{opacity:.3}
-.btn.go{background:var(--ok)}.btn.stop{background:var(--bad);color:#fff}.btn.sec{background:var(--s2);color:var(--ink);border:1px solid var(--line)}
-.btn.busy{opacity:.6}
-.kv{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-.kv div{background:var(--s2);border-radius:8px;padding:6px 8px}
-.kv small{display:block;color:var(--mut);font-size:10px}.kv b{font-size:13px;word-break:break-all}
-.cyl{border:1px solid var(--line);border-radius:10px;padding:8px;margin-bottom:8px;background:var(--s2)}
-.cyl.bad{border-color:var(--bad)}
-.cyl h3{margin:0 0 6px;font-size:13px;display:flex;justify-content:space-between}
-.sens{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px}
-.sen{border-radius:8px;padding:6px;background:var(--s1);border:1px solid var(--line);font-size:11px}
-.sen b{display:block;font-size:13px;margin-top:2px}
-.sen.on{border-color:var(--ok)}.sen.on b{color:var(--ok)}.sen.cf{border-color:var(--bad)}.sen.cf b{color:var(--bad)}
-.sen em{font-style:normal;color:var(--mut);font-size:10px;display:block;margin-top:2px}
-.ok{color:var(--ok)}.bad{color:var(--bad)}.warn{color:var(--warn)}.info{color:var(--info)}
-.pc{border:1px solid var(--line);border-left:5px solid var(--mut);border-radius:10px;padding:8px;margin-bottom:8px;background:var(--s2)}
-.pc.ok{border-left-color:var(--ok)}.pc.warn{border-left-color:var(--warn)}.pc.bad{border-left-color:var(--bad)}.pc.info{border-left-color:var(--info)}
-.pc h3{margin:0 0 6px;font-size:13px;display:flex;justify-content:space-between}
-.pills{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:6px}
-.pill{border-radius:6px;padding:4px 2px;text-align:center;font-size:10px;background:var(--s1);border:1px solid var(--line);color:var(--mut)}
-.pill.ok{border-color:var(--ok);color:var(--ok)}.pill.warn{border-color:var(--warn);color:var(--warn)}.pill.bad{border-color:var(--bad);color:var(--bad)}
-.sen.warn{border-color:var(--warn)}.sen.bad{border-color:var(--bad)}.sen.info{border-color:var(--info)}
-table{width:100%;border-collapse:collapse;font-size:12px}
-td,th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:left;word-break:break-word}
-th{color:var(--mut);font-size:10px}
-input[type=range]{width:100%;accent-color:var(--info)}
-nav{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(5,1fr);background:var(--s1);
-border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:6}
-nav button{height:56px;border:0;background:none;color:var(--mut);font-weight:700;font-size:11px}
-nav button.on{color:var(--info);box-shadow:0 -2px 0 var(--info) inset}
-#toast{position:fixed;left:10px;right:10px;bottom:calc(70px + env(safe-area-inset-bottom));padding:12px;border-radius:10px;
-background:#223344;border:1px solid var(--line);opacity:0;transform:translateY(10px);transition:.2s;pointer-events:none;z-index:9;text-align:center}
-#toast.show{opacity:1;transform:none}#toast.err{border-color:var(--bad);color:#ffc9d1}#toast.good{border-color:var(--ok)}
-@media(min-width:760px){main{max-width:820px;margin:auto}}
-</style></head><body>
-<header><h1>PET CUP · SCREEN PRINTING</h1>
-<div class="chips">
-<div class="chip" id="cDev"><small>设备</small><b id="vDev">—</b></div>
-<div class="chip" id="cCom"><small>通信</small><b id="vCom">—</b></div>
-<div class="chip" id="cPro"><small>生产</small><b id="vPro">—</b></div>
-</div></header>
-<div id="banner"></div>
-<main>
-<section id="dash" class="view on">
-<div class="card"><h2>自动流程</h2>
-<div class="flow">
-<div class="step" id="s1"><b>01</b><span>K1+K3 伸出</span></div>
-<div class="step" id="s2"><b>02</b><span>K2 伸出</span></div>
-<div class="step" id="s3"><b>03</b><span>全部回 HOME</span></div></div>
-<div class="bar"><i id="stepBar"></i></div>
-<p id="autoFault" class="bad" style="margin:8px 0 0"></p>
-<div class="row" style="margin-top:10px">
-<button class="btn go" id="bStart" onclick="act(this,'/auto/start','已受理启动')">启动一轮</button>
-<button class="btn stop" id="bAbort" onclick="abortAuto(this)">中止回 HOME</button>
-<button class="btn sec" id="bReset" onclick="act(this,'/fault/reset','故障已复位')">故障复位</button></div></div>
-<div class="card"><h2>生产统计</h2><div class="kv">
-<div><small>完成循环</small><b id="kCycles">0</b></div>
-<div><small>运行时间</small><b id="kUp">—</b></div>
-<div><small>启动按钮</small><b id="kStart">—</b></div>
-<div><small>最近通信</small><b id="kLast">—</b></div></div></div>
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;-webkit-text-size-adjust:100%}
+body{padding:0 env(safe-area-inset-right) calc(90px + env(safe-area-inset-bottom)) env(safe-area-inset-left)}
+button,input{font:inherit}button{cursor:pointer;touch-action:manipulation}button:disabled{opacity:.42;cursor:not-allowed}
+button:focus-visible,summary:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.wrap{width:min(100%,760px);margin:auto;padding-left:20px;padding-right:20px}
+header{border-bottom:1px solid var(--line);background:#101820}
+.top{min-height:72px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{font-size:15px;font-weight:750;letter-spacing:.13em}.brand small{display:block;color:var(--muted);font-size:10px;font-weight:600;letter-spacing:.12em}
+.connection{font-size:12px;color:var(--muted);white-space:nowrap}.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:currentColor;margin-right:6px;vertical-align:1px}
+.connection.online{color:var(--accent)}.connection.offline{color:var(--red)}
+main{padding-top:25px}.view{display:none}.view.on{display:block}
+.eyebrow{margin:0 0 6px;color:var(--accent);font-size:10px;font-weight:750;letter-spacing:.18em;text-transform:uppercase}
+h1{font-size:27px;line-height:1.2;letter-spacing:.01em;margin:0 0 8px}h2{font-size:16px;margin:0}h3{font-size:15px;margin:0}
+.sub,.muted{color:var(--muted)}.sub{margin:0 0 22px;font-size:13px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px;margin:0 0 14px}
+.card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:16px}
+.tag{border:1px solid var(--line);border-radius:999px;padding:4px 10px;color:var(--muted);font-size:12px;white-space:nowrap}
+.tag.good{color:var(--accent);border-color:#376459}.tag.bad{color:var(--red);border-color:#744447}.tag.warn{color:var(--amber);border-color:#705b3e}
+.hero{padding:24px}.hero h2{font-size:25px;margin:4px 0}.hero p{margin:0;color:var(--muted);font-size:13px}
+.statusline{display:flex;justify-content:space-between;align-items:flex-start;gap:16px}
+.rule{height:1px;background:var(--line);margin:20px 0}
+.actions{display:flex;gap:10px;flex-wrap:wrap}
+.btn{border:1px solid var(--line);border-radius:10px;min-height:48px;padding:10px 16px;color:var(--text);background:#202c37;font-weight:700;flex:1}
+.btn.primary{background:var(--accent);color:#09221c;border-color:var(--accent)}
+.btn.danger{color:#ffd2d0;background:#49282b;border-color:#82474b}
+.btn:active:not(:disabled){filter:brightness(.88)}.btn.busy{opacity:.55}
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.metric{min-width:0}.metric small{display:block;font-size:12px;color:var(--muted)}.metric strong{display:block;font-size:16px;margin-top:3px;overflow-wrap:anywhere}
+.flow{display:flex;gap:8px;align-items:center;color:var(--muted);font-size:12px;flex-wrap:wrap}
+.flow span.active{color:var(--accent);font-weight:700}.flow i{font-style:normal;color:#667580}
+.notice{display:none;margin:18px auto 0;padding:14px 16px;border:1px solid #82474b;background:#322125;border-radius:12px;color:#ffd2d0;font-size:13px}
+.notice.show{display:block}.notice strong{display:block;font-size:14px;margin-bottom:3px}.notice p{margin:0}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.grid .card{margin:0}
+.cyl-title{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:16px}
+.signals{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px}
+.signal{background:#101820;border-radius:10px;padding:10px}.signal small{display:block;color:var(--muted);font-size:11px}.signal b{font-size:13px}.signal b.active{color:var(--accent)}
+.fault-text{color:var(--red);font-size:13px;margin:0 0 14px;overflow-wrap:anywhere}
+.small{font-size:12px;color:var(--muted);margin:8px 0 0}.detail-row{display:flex;justify-content:space-between;gap:16px;padding:11px 0;border-bottom:1px solid var(--line);font-size:13px}
+.detail-row:last-child{border-bottom:0}.detail-row span:first-child{color:var(--muted)}.detail-row span:last-child{text-align:right;overflow-wrap:anywhere}
+details{border-top:1px solid var(--line);margin-top:16px;padding-top:14px}summary{cursor:pointer;color:var(--accent);font-weight:650;font-size:13px}
+.raw{font-size:12px;line-height:1.6;color:var(--muted);overflow-wrap:anywhere}
+table{width:100%;border-collapse:collapse;font-size:12px}th,td{text-align:left;padding:9px 5px;border-bottom:1px solid var(--line);vertical-align:top;overflow-wrap:anywhere}th{color:var(--muted);font-weight:500}
+input[type=range]{width:100%;accent-color:var(--accent);margin:20px 0}
+.uv-value{font-size:34px;font-weight:700}.uv-value small{font-size:14px;color:var(--muted);font-weight:400}
+nav{position:fixed;bottom:0;left:0;right:0;z-index:5;background:#101820;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+.nav-inner{width:min(100%,760px);margin:auto;display:grid;grid-template-columns:repeat(4,1fr)}
+nav button{height:64px;border:0;background:transparent;color:var(--muted);font-size:13px;font-weight:650}
+nav button.on{color:var(--accent);box-shadow:inset 0 2px var(--accent)}
+#toast{position:fixed;bottom:calc(78px + env(safe-area-inset-bottom));left:20px;right:20px;z-index:10;max-width:720px;margin:auto;padding:12px 16px;border:1px solid var(--line);border-radius:10px;background:#24323d;opacity:0;pointer-events:none;transition:opacity .2s}
+#toast.show{opacity:1}#toast.err{border-color:var(--red);color:#ffd2d0}
+@media(max-width:480px){.wrap{padding-left:16px;padding-right:16px}.grid{grid-template-columns:1fr}.hero{padding:20px}.metrics{gap:6px}.metric strong{font-size:14px}.btn{min-width:100px}}
+</style>
+</head>
+<body>
+<header><div class="top wrap"><div class="brand">PET CUP<small>SCREEN PRINTING · 控制台</small></div><div id="connection" class="connection offline"><span class="dot"></span>连接中</div></div></header>
+<div class="wrap"><div id="notice" class="notice" role="alert"><strong id="noticeTitle"></strong><p id="noticeText"></p></div></div>
+<main class="wrap">
+<section id="overview" class="view on">
+<p class="eyebrow">OVERVIEW</p><h1>设备概览</h1><p class="sub">查看状态，启动或中止一次生产。</p>
+<div class="card hero">
+<div class="statusline"><div><p class="eyebrow">设备状态</p><h2 id="machineState">等待连接</h2><p id="machineHint">正在读取设备状态</p></div><span id="stateTag" class="tag">未知</span></div>
+<div class="rule"></div><div class="flow" id="flow"><span>① K1 + K3 伸出</span><i>→</i><span>② K2 伸出</span><i>→</i><span>③ 返回原位</span></div>
+<div class="rule"></div>
+<div class="actions"><button id="start" class="btn primary" data-control disabled onclick="act(this,'/auto/start','启动命令已受理')">启动一轮</button><button id="abort" class="btn danger" data-control disabled onclick="abortAuto(this)">中止回原位</button><button id="reset" class="btn" data-control disabled onclick="act(this,'/fault/reset','复位命令已受理')">故障复位</button></div>
+<p class="small">中止会释放继电器并尝试回原位，不代替硬件急停。</p>
+</div>
+<div class="card"><div class="card-head"><h2>运行信息</h2><span class="tag">本次上电</span></div><div class="metrics">
+<div class="metric"><small>完成数量</small><strong id="cycles">—</strong></div><div class="metric"><small>运行时长</small><strong id="uptime">—</strong></div><div class="metric"><small>启动按钮</small><strong id="startInput">—</strong></div>
+</div></div>
 </section>
-
-<section id="cyl" class="view"><div id="cylList"></div></section>
-
-<section id="pod" class="view">
-<div class="card"><h2>POWER-ON DIAGNOSTICS · 上电诊断</h2>
-<div class="chips" style="grid-template-columns:1fr 1fr"><div class="chip" id="cInit"><small>初始化阶段</small><b id="vInit">—</b></div>
-<div class="chip" id="cConf"><small>K1–K3 位置确认</small><b id="vConf">—</b></div></div>
-<div class="bar"><i id="initBar"></i></div>
-<p id="initTxt" style="color:var(--mut);font-size:12px;margin:8px 0 0"></p>
-<p id="podFault" class="bad" style="margin:8px 0 0;font-weight:600"></p></div>
-<div id="podList"></div>
-<div class="card"><h2>传感器功能验证（受控动作）</h2>
-<p style="color:var(--mut);font-size:12px;margin:0 0 8px">仅凭上电采样不能证明传感器正常。验证将让气缸按原有顺序伸出并自动回 HOME，以观察 HOME/EXT 是否都能变化。执行前请确认气缸行程范围内无人、无物。</p>
-<div class="row"><button class="btn" id="bVerAuto" onclick="verify(this,'auto','K1/K2/K3 将按生产顺序动作一轮（不计产量）。确认行程区域安全？')">验证 K1–K3</button>
-<button class="btn sec" id="bVerK4" onclick="verify(this,'k4','K4 将伸出并自动回 HOME。确认行程区域安全？')">验证 K4</button>
-<button class="btn sec" id="bReset2" onclick="act(this,'/fault/reset','故障已复位，开始安全归位')">故障复位</button></div></div>
+<section id="cylinders" class="view">
+<p class="eyebrow">CYLINDERS</p><h1>气缸控制</h1><p class="sub">查看两端信号；动作前请确认行程区域安全。</p>
+<div id="cylinderList" class="grid"></div>
 </section>
-
-<section id="uv" class="view"><div class="card"><h2>UV PWM</h2>
-<div class="kv"><div><small>状态</small><b id="uvState">—</b></div><div><small>占空比</small><b id="uvVal">0%</b></div></div>
-<input id="uvDuty" type="range" min="0" max="255" value="0" style="margin-top:10px" oninput="uvShow(this.value)" onchange="uvSet(this.value)">
-<p style="color:var(--mut);font-size:12px">开机默认关闭；占空比为 0 时无法开启。</p>
-<div class="row"><button class="btn go" onclick="act(this,'/uv?on=1','UV 已开启')">UV ON</button>
-<button class="btn sec" onclick="act(this,'/uv?on=0','UV 已关闭')">UV OFF</button></div></div>
-<div class="card"><h2>降温板 / 风扇</h2><p style="color:var(--mut);margin:0">固件未配置引脚或传感器（未接入），不提供控制。</p></div></section>
-
-<section id="diag" class="view">
-<div class="card"><h2>通信</h2><table><tbody>
-<tr><td>设备 API</td><td id="dApi">—</td></tr>
-<tr><td>最后成功通信</td><td id="dLast">—</td></tr>
-<tr><td>心跳序号</td><td id="dSeq">—</td></tr>
-<tr><td>路由器 Wi-Fi</td><td id="dWifi">—</td></tr>
-<tr><td>热点 AP</td><td id="dAp">—</td></tr></tbody></table></div>
-<div class="card"><h2>输入原始电平（GPIO）</h2><table><thead><tr><th>通道</th><th>HOME</th><th>EXT</th></tr></thead><tbody id="dIn"></tbody></table>
-<p style="color:var(--mut);font-size:11px">格式：GPIO 原始电平(0/1) 有效电平 上拉。HOME 与 EXT 同时有效即冲突。</p></div>
-<div class="card"><h2>生产记录</h2><table><thead><tr><th>#</th><th>结果</th><th>耗时</th><th>原因</th></tr></thead><tbody id="dCyc"></tbody></table></div>
-<div class="card"><h2>事件</h2><table><tbody id="dEv"></tbody></table></div>
+<section id="uv" class="view">
+<p class="eyebrow">UV CONTROL</p><h1>UV 控制</h1><p class="sub">调整输出强度；设备上电时默认关闭。</p>
+<div class="card"><div class="card-head"><h2>紫外输出</h2><span id="uvState" class="tag">未知</span></div>
+<div class="uv-value"><span id="uvValue">0</span><small> %</small></div>
+<label for="uvDuty" class="small">输出强度</label><input id="uvDuty" data-control type="range" min="0" max="255" value="0" disabled oninput="uvShow(this.value)" onchange="uvSet(this.value)">
+<div class="actions"><button id="uvOn" class="btn primary" data-control disabled onclick="act(this,'/uv?on=1','开启命令已受理')">开启 UV</button><button id="uvOff" class="btn" data-control disabled onclick="act(this,'/uv?on=0','关闭命令已受理')">关闭 UV</button></div>
+<p class="small">强度为 0 时无法开启；通信中断时 UV 将关闭。</p></div>
+</section>
+<section id="diagnostics" class="view">
+<p class="eyebrow">DIAGNOSTICS</p><h1>设备诊断</h1><p class="sub">先查看当前状态，需要时展开详细信息。</p>
+<div class="card"><div class="card-head"><h2>上电检查</h2><span id="initState" class="tag">未知</span></div>
+<p id="initHint" class="sub">等待设备连接</p><div id="diagSummary"></div>
+<p class="small">原位信号正常不代表传感器功能已验证。上电不会自动试运行。</p>
+<details><summary>传感器功能验证</summary><p class="small">验证会让气缸运动，执行前请确认行程区域无人、无物。</p>
+<div class="actions" style="margin-top:12px"><button id="verifyAuto" class="btn" data-control disabled onclick="verify(this,'auto')">验证 K1–K3</button><button id="verifyK4" class="btn" data-control disabled onclick="verify(this,'k4')">验证 K4</button></div></details></div>
+<div class="card"><div class="card-head"><h2>连接状态</h2></div>
+<div class="detail-row"><span>设备通信</span><span id="diagConnection">等待连接</span></div><div class="detail-row"><span>最近通信</span><span id="diagLast">—</span></div><div class="detail-row"><span>路由器</span><span id="wifi">—</span></div><div class="detail-row"><span>设备热点</span><span id="ap">—</span></div></div>
+<div class="card"><h2>高级信息</h2><details><summary>输入电平与故障详情</summary><p class="small">原始电平 0 = LOW，1 = HIGH；有效电平为 0。状态可能因去抖与瞬时原始值不同。</p>
+<div style="overflow-x:auto"><table><thead><tr><th>通道</th><th>原位 HOME</th><th>伸出 EXT</th></tr></thead><tbody id="inputs"></tbody></table></div><div id="faultDetails" class="raw"></div></details>
+<details><summary>生产记录</summary><div style="overflow-x:auto"><table><thead><tr><th>序号</th><th>结果</th><th>耗时</th><th>原因</th></tr></thead><tbody id="cycleLog"></tbody></table></div></details>
+<details><summary>事件记录</summary><div id="events" class="raw"></div></details></div>
 </section>
 </main>
-<nav><button class="on" onclick="tab('dash',this)">概览</button><button onclick="tab('cyl',this)">气缸</button><button onclick="tab('pod',this)">上电诊断</button>
-<button onclick="tab('uv',this)">UV</button><button onclick="tab('diag',this)">诊断</button></nav>
-<div id="toast"></div>
+<nav aria-label="页面导航"><div class="nav-inner"><button class="on" aria-current="page" onclick="tab('overview',this)">概览</button><button onclick="tab('cylinders',this)">气缸</button><button onclick="tab('uv',this)">UV</button><button onclick="tab('diagnostics',this)">诊断</button></div></nav>
+<div id="toast" role="status" aria-live="polite"></div>
 <script>
 const $=id=>document.getElementById(id);
-let D=null,lastOk=0,lastSeq=-1,online=false,inflight=false,toastT;
-function tab(id,b){document.querySelectorAll('.view').forEach(v=>v.classList.remove('on'));
-document.querySelectorAll('nav button').forEach(x=>x.classList.remove('on'));$(id).classList.add('on');b.classList.add('on');scrollTo(0,0)}
-function toast(t,k){const e=$('toast');e.textContent=t;e.className='show '+(k||'');clearTimeout(toastT);toastT=setTimeout(()=>e.className='',2200)}
-function fmtT(ms){const s=Math.floor(ms/1000);return [Math.floor(s/3600),Math.floor(s%3600/60),s%60].map(n=>String(n).padStart(2,'0')).join(':')}
+let D=null,lastOk=0,lastSeq=-1,online=false,inflight=false,toastTimer;
+const escapeText=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const motionText={UNKNOWN:'位置未知',AT_HOME:'已到原位',MOVING_EXT:'正在伸出',AT_EXT:'已伸出',MOVING_HOME:'正在回原位',FAULT:'故障'};
+const phases={SAMPLING:'采样中',HOMING:'等待回原位',AWAITING_HOME:'等待原位信号',TRIAL_RUN:'正在验证',CONFIRMED:'检查完成',FAULT:'检查故障'};
+const faultNames={SENSOR_COMBO_BOTH_ACTIVE:'原位和伸出信号同时有效',INPUT_UNSTABLE:'传感器信号不稳定',HOME_TIMEOUT:'回原位超时',EXTEND_TIMEOUT:'伸出超时',HOME_SENSOR_LOST:'原位信号丢失',EXT_SENSOR_LOST:'伸出信号丢失'};
+const errors={INPUTS_NOT_READY:'输入尚未准备好',POWER_ON_INIT_NOT_COMPLETE:'上电检查尚未完成',AUTO_NOT_READY:'设备尚未就绪',FAULT_ACTIVE_RESET_REQUIRED:'请先排除故障并复位',SENSOR_CONFLICT:'传感器信号冲突',POSITION_NOT_CONFIRMED:'位置未确认',ALL_K1_K2_K3_MUST_BE_HOME:'K1–K3 必须在原位',AUTO_BUSY_OR_FAULT:'设备正在运行或存在故障',K1_K2_K3_MUST_BE_STABLE_AT_HOME:'K1–K3 必须稳定在原位',K4_MUST_BE_STABLE_AT_HOME:'K4 必须稳定在原位',command_queue_busy:'已有命令等待执行',automatic_cylinders_locked:'自动气缸当前不可手动控制',auto_cylinder_fault_active:'气缸存在故障',not_ready_or_fault:'设备未就绪或存在故障',extend_requires_endpoint:'气缸必须位于端点',home_requires_endpoint:'气缸必须位于端点',no_auto_cycle_running:'当前没有运行中的循环',uv_pwm_not_ready:'UV 输出不可用',set_nonzero_duty_first:'请先设置非零强度',inputs_not_ready:'输入尚未准备好',sensor_conflict_still_present:'传感器信号仍然冲突',inputs_still_unstable:'传感器信号仍不稳定'};
+function tab(id,b){document.querySelectorAll('.view').forEach(v=>v.classList.remove('on'));document.querySelectorAll('nav button').forEach(v=>{v.classList.remove('on');v.removeAttribute('aria-current')});$(id).classList.add('on');b.classList.add('on');b.setAttribute('aria-current','page');window.scrollTo(0,0)}
+function toast(text,error){const e=$('toast');e.textContent=text;e.className='show'+(error?' err':'');clearTimeout(toastTimer);toastTimer=setTimeout(()=>e.className='',3000)}
+function fmtTime(ms){const s=Math.floor(ms/1000);return [Math.floor(s/3600),Math.floor(s%3600/60),s%60].map(n=>String(n).padStart(2,'0')).join(':')}
 function clock(t){return t?new Date(t).toLocaleTimeString():'从未'}
-function chip(id,vid,cls,txt){$(id).className='chip '+cls;$(vid).textContent=txt}
-async function req(url,method){
-const c=new AbortController(),t=setTimeout(()=>c.abort(),2500);
-try{const r=await fetch(url,{method:method||'GET',cache:'no-store',signal:c.signal});
-let j={};try{j=await r.json()}catch(e){}
-if(!r.ok)throw Error(j.error||('HTTP '+r.status));return j}finally{clearTimeout(t)}}
-async function act(btn,url,okMsg){
-if(!online){toast('设备离线，命令未发送','err');return}
-if(btn)btn.classList.add('busy');if(navigator.vibrate)navigator.vibrate(15);
-try{await req(url,'POST');toast(okMsg||'命令已发送','good')}
-catch(e){toast('被拒绝/失败：'+e.message,'err')}
-finally{if(btn)btn.classList.remove('busy');poll()}}
-function verify(b,c,msg){if(confirm(msg))act(b,'/diag/verify?c='+c,'验证已受理')}
-const PHASE={SAMPLING:['info','采样中'],HOMING:['info','等待归位'],TRIAL_RUN:['info','手动验证中'],AWAITING_HOME:['warn','等待 HOME'],CONFIRMED:['ok','就绪'],FAULT:['bad','故障']};
-function pill(t,cls){return '<div class="pill '+cls+'">'+t+'</div>'}
-function podCard(c,k){
-const h=c.homeIn,e=c.extIn,fl=!!c.fault||c.conflict;
-let cls=fl?'bad':(!D.inputsReady||c.motion.startsWith('MOVING'))?'info':(c.posConfirmed?'ok':'warn');
-const sen=(l,i)=>'<div class="sen '+(c.conflict?'bad':(!i.stable?'warn':(i.active?'ok':'')))+(i.active&&!c.conflict?' on':'')+'">'+l+' GPIO'+i.gpio+'<b>原始 '+(i.raw?'HIGH':'LOW')+' · '+(i.active?'ACTIVE':'INACTIVE')+'</b><em>'+(i.stable?'稳定':'不稳定')+' '+i.samples+'/'+D.stableSamples+' · 翻转'+i.flips+' · 验证 '+(i.verified?'通过':(i.seenActive?'缺 INACTIVE':(i.seenInactive?'缺 ACTIVE':'未验证')))+'</em></div>';
-const det=h.detected||e.detected;
-return '<div class="pc '+cls+'"><h3><span>'+c.name+' · '+c.combo+'</span><span class="'+cls+'">'+c.pos+'</span></h3>'
-+'<div class="sens">'+sen('HOME',h)+sen('EXT',e)+'</div>'
-+(c.fault?'<p class="bad" style="margin:0 0 4px;font-size:12px">'+c.faultCode+' — '+c.fault+'</p>':'')
-+'<div class="pills">'+pill('INPUT_DETECTED',det?'ok':'')+pill('INPUT_STABLE',c.stable?'ok':'warn')+pill('SENSOR_VERIFIED',c.verified?'ok':'warn')+pill('POS_CONFIRMED',c.posConfirmed?'ok':(fl?'bad':'warn'))+'</div></div>'}
-function abortAuto(b){if(confirm('中止循环并让 K1/K2/K3 回 HOME？'))act(b,'/auto/abort','已中止，回 HOME')}
-function uvShow(v){$('uvVal').textContent=Math.round(v/255*100)+'%'}
-function uvSet(v){act(null,'/uv?duty='+v,'PWM '+Math.round(v/255*100)+'%')}
-function inTxt(i){return 'GPIO'+i.gpio+' ='+i.raw+' 有效='+i.activeLevel+' '+i.pull}
-function senBox(label,i,cf){return '<div class="sen '+(cf?'cf':(i.active?'on':''))+'">'+label+'<b>'+(i.active?'● 有效':'○ 无效')+'</b><em>'+inTxt(i)+'</em></div>'}
-function cylCard(c,k){
-const mv=c.motion.startsWith('MOVING'),en=online&&(k===3||D.autoManualAllowed)&&!c.fault&&!mv&&!c.conflict;
-return '<div class="cyl'+(c.fault?' bad':'')+'"><h3><span>'+c.name+'</span><span class="'+(c.fault?'bad':'ok')+'">'+(c.fault?'故障':c.motion)+'</span></h3>'
-+'<div class="sens">'+senBox('HOME',c.homeIn,c.conflict)+senBox('EXT',c.extIn,c.conflict)+'</div>'
-+(c.fault?'<p class="bad" style="margin:0 0 6px">'+c.fault+'</p>':'')
-+'<div style="color:var(--mut);font-size:11px;margin-bottom:6px">继电器 GPIO'+c.relayGpio+'：<b>'+(c.relay?'ON':'OFF')+'</b>'+(k===3?' · 独立手动':'')+'</div>'
-+'<div class="row"><button class="btn" '+(en&&!c.ext?'':'disabled')+' onclick="act(this,\'/cmd?c='+k+'&a=ext\',\''+c.name+' 伸出\')">伸出</button>'
-+'<button class="btn sec" '+(en&&!c.home?'':'disabled')+' onclick="act(this,\'/cmd?c='+k+'&a=home\',\''+c.name+' 回 HOME\')">回 HOME</button></div></div>'}
+function setTag(id,text,style){const e=$(id);e.textContent=text;e.className='tag'+(style?' '+style:'')}
+function faultSummary(c){return c.conflict&&!c.fault?'原位和伸出信号同时有效':(faultNames[c.faultCode]||'请查看故障详情')}
+async function req(url,method){const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),2500);try{const r=await fetch(url,{method:method||'GET',cache:'no-store',signal:controller.signal});let data;try{data=await r.json()}catch(e){throw Error('设备响应无法读取')}if(!r.ok)throw Error(data.error||('HTTP '+r.status));return data}finally{clearTimeout(timer)}}
+async function act(button,url,message){if(!online){toast('设备离线，命令未发送',true);return}if(button){button.disabled=true;button.classList.add('busy')}try{await req(url,'POST');toast(message||'命令已受理')}catch(e){toast('命令未执行：'+(errors[e.message]||e.message),true)}finally{if(button)button.classList.remove('busy');poll()}}
+function abortAuto(b){if(confirm('中止当前循环并尝试回原位？气缸可能运动。'))act(b,'/auto/abort','中止命令已受理')}
+function verify(b,c){const text=c==='auto'?'K1、K2、K3 将按生产顺序运动一轮。':'K4 将伸出并返回原位。';if(confirm(text+'请确认行程区域无人、无物。'))act(b,'/diag/verify?c='+c,'验证命令已受理')}
+function uvShow(v){$('uvValue').textContent=Math.round(Number(v)/255*100)}
+function uvSet(v){act(null,'/uv?duty='+v,'强度设置已受理')}
+function inputText(i){return 'GPIO'+i.gpio+' · 原始 '+i.raw+' / 有效 '+i.activeLevel+' · '+(i.stable?'稳定':'不稳定')+' · 翻转 '+i.flips+' · '+(i.verified?'已观察双态':'未观察双态')+' · '+(i.pull==='PULLUP'?'内部上拉':'无内部上拉')}
+function signal(name,input){return '<div class="signal"><small>'+name+'</small><b class="'+(input.active?'active':'')+'">'+(input.active?'信号有效':'信号无效')+'</b></div>'}
+function cylCard(c,k){const endpoint=c.motion==='AT_HOME'||c.motion==='AT_EXT';const allowed=online&&D.inputsReady&&(k===3||D.autoManualAllowed)&&!c.fault&&!c.conflict&&!c.testActive&&endpoint;
+return '<div class="card"><div class="cyl-title"><h3>'+escapeText(c.name)+'</h3><span class="tag '+(c.fault||c.conflict?'bad':!c.stable?'warn':endpoint?'good':'warn')+'">'+escapeText(c.fault||c.conflict?'故障':!c.stable?'信号不稳定':(motionText[c.motion]||'位置未知'))+'</span></div>'
++'<div class="signals">'+signal('原位 HOME',c.homeIn)+signal('伸出 EXT',c.extIn)+'</div>'
++(c.fault||c.conflict?'<p class="fault-text">'+escapeText(faultSummary(c))+'；请到诊断查看详情。</p>':'')
++'<div class="actions"><button class="btn" data-control '+(allowed&&!c.ext?'':'disabled')+' onclick="act(this,\'/cmd?c='+k+'&a=ext\',\'伸出命令已受理\')">伸出</button>'
++'<button class="btn" data-control '+(allowed&&!c.home?'':'disabled')+' onclick="act(this,\'/cmd?c='+k+'&a=home\',\'回原位命令已受理\')">回原位</button></div></div>'}
 function render(){
-const d=D,age=Date.now()-lastOk;
-$('kLast').textContent=clock(lastOk);
-$('dLast').textContent=clock(lastOk)+(online?'':'（已中断 '+Math.round(age/1000)+' 秒）');
-$('dApi').innerHTML=online?'<span class="ok">在线</span>':'<span class="bad">离线</span>';
-const ban=$('banner');
-if(!online){chip('cCom','vCom','bad','离线');ban.className='show';
-ban.textContent='与设备通信中断（最后成功 '+clock(lastOk)+'）。显示数据已过期，控制已禁用；ESP32 本地安全控制不受影响，正在自动重连…';
-['bStart','bAbort','bReset','bVerAuto','bVerK4','bReset2'].forEach(i=>$(i).disabled=true);
-chip('cDev','vDev','warn',d?'数据过期':'未知');chip('cPro','vPro','warn',d?'数据过期':'未知');return}
-ban.className='';
-chip('cCom','vCom','ok','在线 #'+d.seq);
-const cf=d.cylinders.filter(c=>c.conflict);
-if(cf.length){ban.className='show';ban.textContent='传感器冲突：'+cf.map(c=>c.name+' HOME GPIO'+c.homeIn.gpio+'(='+c.homeIn.raw+') + EXT GPIO'+c.extIn.gpio+'(='+c.extIn.raw+') 同时有效').join('；')+'。排除接线/传感器问题前禁止自动生产。'}
-else if(d.globalFault){ban.className='show';ban.textContent='故障：'+(d.autoFault||d.cylinders.filter(c=>c.fault).map(c=>c.name+' '+c.fault).join('；'))}
-chip('cDev','vDev',d.globalFault?'bad':(d.inputsReady?(d.autoReady||d.autoRunning?'ok':'warn'):'info'),d.globalFault?'故障':(d.inputsReady?(d.autoReady||d.autoRunning?'正常':'未确认'):'初始化'));
-chip('cPro','vPro',d.globalFault?'bad':(d.autoRunning||d.autoReady?'ok':'warn'),d.globalFault?'已停机':(d.autoRunning?'运行 '+d.autoStep+'/3':(d.autoReady?'就绪':'待机')));
-['s1','s2','s3'].forEach((id,i)=>{const n=i+1;let c='step';
-if(d.autoRunning||d.autoFaultActive){if(d.autoStep===n)c+=d.autoFaultActive?' bad':' active';else if(d.autoStep>n)c+=' done'}
-$(id).className=c});
-$('stepBar').style.width=d.autoRunning?Math.min(100,d.stepElapsedMs/d.stepTimeoutMs*100)+'%':'0';
-$('autoFault').textContent=d.autoFault?('停机原因：'+d.autoFault):'';
-$('bStart').disabled=!(d.autoReady&&!d.autoFaultActive);
-$('bAbort').disabled=!d.autoRunning||d.autoState.indexOf('ABORT')>=0;
-$('bReset').disabled=!d.globalFault;
-$('kCycles').textContent=d.cycleCount;$('kUp').textContent=fmtT(d.uptimeMs);$('kStart').textContent=d.startPressed?'按下':'释放';
-$('cylList').innerHTML=d.cylinders.map(cylCard).join('');
-const ph=PHASE[d.initPhase]||['warn',d.initPhase];
-chip('cInit','vInit',ph[0],ph[1]);
-const conf=d.cylinders.slice(0,3).every(c=>c.posConfirmed);
-chip('cConf','vConf',conf?'ok':(d.globalFault?'bad':'warn'),conf?'全部确认':(d.globalFault?'无法确认':'未确认'));
-$('initBar').style.width=d.initProgress+'%';
-$('initTxt').textContent=d.initPhase==='SAMPLING'?('连续采样中：每路输入需连续 '+d.stableSamples+' 次一致（每 '+d.samplePeriodMs+' ms）。继电器已释放。')
-:d.initPhase==='TRIAL_RUN'?'手动验证：气缸正伸出并回 HOME。可在概览页“中止回 HOME”。'
-:d.initPhase==='HOMING'?'继电器已释放，等待 HOME 信号；超时将报故障。释放继电器可能使气缸运动。'
-:d.initPhase==='CONFIRMED'?'HOME 信号已确认，等待手动启动。上电不会自动试运行；此状态不证明传感器功能正常。':'';
-$('podFault').textContent=d.autoFault?('故障：'+d.autoFault):(d.cylinders.some(c=>c.fault)?'故障：'+d.cylinders.filter(c=>c.fault).map(c=>c.fault).join('；'):'');
-$('podList').innerHTML=d.cylinders.map(podCard).join('');
-$('bVerAuto').disabled=!d.canVerifyAuto;$('bVerK4').disabled=!d.canVerifyK4;$('bReset2').disabled=!d.globalFault;
-$('uvState').textContent=d.uvOn?'ON':'OFF';
-if(document.activeElement!==$('uvDuty'))$('uvDuty').value=d.uvDuty;uvShow($('uvDuty').value);
-$('dSeq').textContent=d.seq;
-$('dWifi').textContent=d.wifiConnected?d.staIP+' / '+d.wifiRssi+' dBm':(d.wifiAttempting?'连接中 · ':'')+d.wifiStatusText;
-$('dAp').textContent=d.apIP+'（客户端 '+d.apClients+'）';
-$('dIn').innerHTML=d.cylinders.map(c=>'<tr><td>'+c.name+'</td><td class="'+(c.conflict?'bad':'')+'">'+inTxt(c.homeIn)+'</td><td class="'+(c.conflict?'bad':'')+'">'+inTxt(c.extIn)+'</td></tr>').join('')
-+'<tr><td>START</td><td colspan="2">'+inTxt(d.start)+'</td></tr>';
-$('dCyc').innerHTML=d.cycles.length?d.cycles.map(r=>'<tr><td>'+r.id+'</td><td class="'+(r.result==='OK'||r.result==='TEST_OK'?'ok':'bad')+'">'+r.result+'</td><td>'+(r.durMs/1000).toFixed(1)+'s</td><td>'+r.reason+'</td></tr>').join(''):'<tr><td colspan="4">暂无记录</td></tr>';
-$('dEv').innerHTML=d.events.length?d.events.map(e=>'<tr><td>'+e+'</td></tr>').join(''):'<tr><td>暂无事件</td></tr>'}
-async function poll(){
-if(inflight)return;inflight=true;
-try{const d=await req('/api');
-if(d.seq===lastSeq)throw Error('stale');
-D=d;lastSeq=d.seq;lastOk=Date.now();online=true}
-catch(e){if(Date.now()-lastOk>3500)online=false}
-finally{inflight=false;render()}}
-setInterval(()=>{if(online&&Date.now()-lastOk>3500){online=false;render()}},1000);
-setInterval(poll,1000);poll();
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll()});
-</script></body></html>)HTML";
+const d=D;
+$('connection').className='connection '+(online?'online':'offline');$('connection').innerHTML='<span class="dot"></span>'+(online?'设备在线':'设备离线');
+$('diagConnection').textContent=online?'在线':'离线';$('diagLast').textContent=clock(lastOk)+(online?'':'（数据可能已过期）');
+if(!online){document.querySelectorAll('[data-control]').forEach(e=>e.disabled=true);$('notice').className='notice show';$('noticeTitle').textContent='连接中断';$('noticeText').textContent='显示的设备状态可能已过期，网页控制已停用。请到设备现场确认状态。';$('machineState').textContent=d?'状态未知':'等待连接';$('machineHint').textContent='无法确认设备当前状态';setTag('stateTag','离线','bad');setTag('initState','未知','warn');return}
+const faulty=d.globalFault||d.cylinders.some(c=>c.conflict),bad=d.cylinders.filter(c=>c.fault||c.conflict);
+$('notice').className='notice'+(faulty?' show':'');
+if(faulty){$('noticeTitle').textContent=d.autoRunning?'设备故障 · 流程仍在运行':'设备故障';$('noticeText').textContent=bad.length?bad.map(c=>c.name+'：'+faultSummary(c)).join('；')+'。请检查后复位。':'请在诊断中查看故障详情。'}
+let state='等待检查',hint='正在检查输入信号',tag='检查中',style='warn';
+if(faulty){state='设备故障';hint=d.autoRunning?'流程仍在运行，请立即确认设备状态':'请检查诊断信息并排除故障';tag=d.autoRunning?'运行中':'故障';style='bad'}
+else if(d.autoRunning){state=d.autoState.startsWith('ABORTING')?'正在回原位':'运行中';hint='请远离气缸运动区域';tag='运行中';style='good'}
+else if(d.autoReady){state='准备就绪';hint='等待手动启动生产';tag='就绪';style='good'}
+else if(d.initPhase==='HOMING'){state='等待回原位';hint='继电器已释放，气缸可能运动'}
+$('machineState').textContent=state;$('machineHint').textContent=hint;setTag('stateTag',tag,style);
+const steps=$('flow').querySelectorAll('span');steps.forEach((s,i)=>s.className=d.autoRunning&&d.autoStep===i+1?'active':'');
+$('start').disabled=!d.autoReady||d.autoFaultActive;$('abort').disabled=!d.autoRunning||d.autoState.startsWith('ABORTING');$('reset').disabled=!d.globalFault;
+$('cycles').textContent=d.cycleCount;$('uptime').textContent=fmtTime(d.uptimeMs);$('startInput').textContent=d.startPressed?'按下':'释放';
+$('cylinderList').innerHTML=d.cylinders.map(cylCard).join('');
+setTag('uvState',!d.uvReady?'不可用':d.uvOn?'已开启':'已关闭',!d.uvReady?'warn':d.uvOn?'good':'');
+$('uvDuty').disabled=!d.uvReady;$('uvOn').disabled=!d.uvReady||!d.uvDuty;$('uvOff').disabled=!d.uvReady;
+if(document.activeElement!==$('uvDuty')){$('uvDuty').value=d.uvDuty;uvShow(d.uvDuty)}
+setTag('initState',d.autoRunning&&d.initPhase==='CONFIRMED'?'运行中':(phases[d.initPhase]||'未知'),faulty?'bad':d.initPhase==='CONFIRMED'?'good':'warn');
+$('initHint').textContent=d.initPhase==='HOMING'?'继电器已释放，等待原位信号；气缸可能运动。':d.initPhase==='SAMPLING'?'正在采样传感器信号。':d.initPhase==='TRIAL_RUN'?'手动验证正在运行，气缸可能运动。':d.initPhase==='CONFIRMED'?(d.autoRunning?'流程运行中，气缸可能运动。':d.autoReady?'原位信号已确认；等待手动启动。':'检查已完成；当前未达到启动条件。'):d.initPhase==='FAULT'?'检查未完成，请先排除故障。':'等待原位信号。';
+$('diagSummary').innerHTML=d.cylinders.map(c=>'<div class="detail-row"><span>'+escapeText(c.name)+'</span><span>'+escapeText(c.fault||c.conflict?faultSummary(c):!c.stable?'信号不稳定':(motionText[c.motion]||'位置未知'))+'</span></div>').join('');
+$('verifyAuto').disabled=!d.canVerifyAuto;$('verifyK4').disabled=!d.canVerifyK4;
+$('wifi').textContent=d.wifiConnected?d.staIP+' · '+d.wifiRssi+' dBm':(d.wifiAttempting?'连接中':'未连接')+' · '+d.wifiStatusText;
+$('ap').textContent=d.apIP+' · '+d.apClients+' 台设备';
+$('inputs').innerHTML=d.cylinders.map(c=>'<tr><td>'+escapeText(c.name)+'</td><td>'+escapeText(inputText(c.homeIn))+'</td><td>'+escapeText(inputText(c.extIn))+'</td></tr>').join('')+'<tr><td>启动</td><td colspan="2">'+escapeText(inputText(d.start))+'</td></tr>';
+$('faultDetails').innerHTML=(d.autoFault?'<p>自动流程：'+escapeText(d.autoFault)+'</p>':'')+d.cylinders.filter(c=>c.fault).map(c=>'<p>'+escapeText(c.name)+'：'+escapeText(c.fault)+'</p>').join('')||'<p>无故障记录</p>';
+$('cycleLog').innerHTML=d.cycles.length?d.cycles.map(r=>'<tr><td>'+escapeText(r.id)+'</td><td>'+escapeText(r.result)+'</td><td>'+escapeText((r.durMs/1000).toFixed(1))+' 秒</td><td>'+escapeText(r.reason||'—')+'</td></tr>').join(''):'<tr><td colspan="4">暂无记录</td></tr>';
+$('events').innerHTML=d.events.length?d.events.map(e=>'<p>'+escapeText(e)+'</p>').join(''):'<p>暂无事件</p>';
+}
+async function poll(){if(inflight)return;inflight=true;try{const d=await req('/api');if(d.seq===lastSeq)throw Error('stale');D=d;lastSeq=d.seq;lastOk=Date.now();online=true}catch(e){if(Date.now()-lastOk>3500)online=false}finally{inflight=false;render()}}
+setInterval(()=>{if(online&&Date.now()-lastOk>3500){online=false;render()}},1000);setInterval(poll,1000);poll();document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll()});
+</script>
+</body></html>)HTML";
 
 void sendJson(int code, const String& body) {
   server.sendHeader("Cache-Control", "no-store");
