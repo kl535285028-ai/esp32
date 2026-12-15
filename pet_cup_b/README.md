@@ -37,4 +37,6 @@ CS1-J 有不同规格，部分资料标注工作电压最低 5V；内置指示�
 
 主机模拟：在 `sim` 目录执行 `g++ -std=c++17 -I stub -o sim sim_test.cpp && ./sim`。`sim/results.txt` 为模拟结果，**不代表 ESP32 编译或真实硬件测试**。
 
+Arduino 预处理和 ESP32 编译检查：安装 Arduino CLI 与 ESP32 Arduino 3.x 开发板包后，执行 `bash sim/check_arduino_compile.sh`；其他开发板可传入对应的 FQBN。此检查覆盖 Arduino IDE 的函数原型生成，不可只用普通 C++ 编译代替。
+
 投入使用前应由熟悉设备的人员在隔离危险区域的条件下验证传感器电平、继电器极性、断电和上电动作、气阀回位、超时及独立急停；模拟测试不能替代硬件验证。
