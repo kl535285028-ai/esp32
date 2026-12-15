@@ -12,6 +12,9 @@ T1 active-LOW sensors, clean boot and operator start
   PASS  relay released after cycle
 T1b inputs settle after power-on
   PASS  startup waits for stable LOW without latching transient levels
+T1c physical K2/K3 GPIO assignments
+  PASS  GPIO36/39 select K2 EXT and GPIO34/35 select K3 HOME
+  PASS  GPIO36/39 select K2 HOME and GPIO34/35 select K3 EXT
 T2 LOW+LOW on K2 at boot is a latched conflict
   PASS  K2 faulted
   PASS  fault reports LOW and both pins
@@ -42,4 +45,4 @@ T8 explicit manual sensor verification
   PASS  operator can request K4 verification
   PASS  K4 moved and returned with both sensors observed
 
-Passed 34  Failed 0
+Passed 36  Failed 0

@@ -8,11 +8,11 @@ static const char WIFI_PASSWORD[] = "REPLACE_WITH_ROUTER_PASSWORD";
 static constexpr char AP_SSID[] = "PET-CUP-B";
 static constexpr char AP_PASSWORD[] = "REPLACE_AP_PASSWORD";  // >= 8 chars
 
-// ---- GPIO map (unchanged from the confirmed hardware) ----
+// ---- GPIO map ----
 static constexpr uint8_t RELAY_PINS[4] = {16, 17, 18, 19};  // active LOW
 static constexpr uint8_t START_PIN = 21;                     // active LOW
-static constexpr uint8_t HOME_PINS[4] = {32, 34, 36, 22};
-static constexpr uint8_t EXT_PINS[4] = {33, 35, 39, 23};
+static constexpr uint8_t HOME_PINS[4] = {32, 36, 34, 22};
+static constexpr uint8_t EXT_PINS[4] = {33, 39, 35, 23};
 static constexpr uint8_t UV_PIN = 27;
 
 static constexpr uint32_t INPUT_DEBOUNCE_MS = 35;

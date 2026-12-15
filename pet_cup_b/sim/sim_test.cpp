@@ -105,12 +105,28 @@ int main() {
   run(600);
   CHECK(autoState == AutoState::READY && !anyEnergized(), "startup waits for stable LOW without latching transient levels");
 
+  printf("T1c physical K2/K3 GPIO assignments\n");
+  bootFresh();
+  sim.level[36] = HIGH; sim.level[39] = LOW;
+  sim.level[34] = LOW;  sim.level[35] = HIGH;
+  for (int t = 0; t < 800; ++t) { ++sim.now; loop(); }
+  CHECK(!homeInput[K2].active() && extInput[K2].active() &&
+        homeInput[K3].active() && !extInput[K3].active(),
+        "GPIO36/39 select K2 EXT and GPIO34/35 select K3 HOME");
+  bootFresh();
+  sim.level[36] = LOW;  sim.level[39] = HIGH;
+  sim.level[34] = HIGH; sim.level[35] = LOW;
+  for (int t = 0; t < 800; ++t) { ++sim.now; loop(); }
+  CHECK(homeInput[K2].active() && !extInput[K2].active() &&
+        !homeInput[K3].active() && extInput[K3].active(),
+        "GPIO36/39 select K2 HOME and GPIO34/35 select K3 EXT");
+
   printf("T2 LOW+LOW on K2 at boot is a latched conflict\n");
   bootFresh();
   plant[1].homeStuck = true; plant[1].extStuck = true;
   run(1000);
   CHECK(cylinder[K2].motion == Motion::FAULT, "K2 faulted");
-  CHECK(contains(cylinder[K2].fault, "ACTIVE(LOW)") && contains(cylinder[K2].fault, "GPIO34") && contains(cylinder[K2].fault, "GPIO35"), "fault reports LOW and both pins");
+  CHECK(contains(cylinder[K2].fault, "ACTIVE(LOW)") && contains(cylinder[K2].fault, "GPIO36") && contains(cylinder[K2].fault, "GPIO39"), "fault reports LOW and both pins");
   CHECK(!canStartAutomatic(r), "start blocked");
   keepAlive();
   CHECK(server.call("/fault/reset") == 409, "reset refused while conflict persists");
