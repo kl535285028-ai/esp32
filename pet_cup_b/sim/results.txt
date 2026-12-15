@@ -1,60 +1,45 @@
-T1 clean boot, all cylinders physically at HOME
-  PASS  inputs not ready after 100 ms (still sampling)
+T1 active-LOW sensors, clean boot and operator start
+  PASS  inputs not ready after 100 ms
   PASS  UI phase = SAMPLING
-  PASS  sampling finished (30 stable samples)
-  PASS  no relay energized during power-on init + homing
-  PASS  NOT READY: positions only detected, not verified
-  PASS  UI phase = AWAITING_VERIFICATION
-  PASS  K1 POSITION_CONFIRMED stays false before sensor verification
-  PASS  auto start rejected before verification
-  PASS  HTTP /auto/start -> 409
-  PASS  manual K1 extend locked during init
-  PASS  rejected commands energize nothing
-T2 automatic trial run at power-on, then production
-  PASS  still no relay energized during 3 s pre-trial countdown
-  PASS  UI shows trial countdown
-  PASS  UI phase = TRIAL_RUN
-  PASS  READY only after trial run + confirmation
-  PASS  K1-K3 POSITION_CONFIRMED
-  PASS  K4 trial run done and confirmed
-  PASS  trial run not counted as production
-  PASS  cycle log records TEST_OK
+  PASS  stable HOME signals enter READY
+  PASS  boot never energizes any relay or starts a trial
+  PASS  HOME indicated without claiming sensor verification
+  PASS  LOW is active and HIGH is inactive
+  PASS  HOME combo matches electrical levels
+  PASS  operator may start after clean HOME
   PASS  production start accepted
   PASS  production cycle completed, back to READY
-  PASS  relays de-energized (active-LOW polarity kept)
-T2b abort during trial: no automatic retry, manual verify still possible
-  PASS  trial cycle running
-  PASS  aborted trial returns to POWER_ON_INIT (not READY)
-  PASS  no automatic retry after abort
-  PASS  operator can still verify manually
-T3 HIGH+HIGH on K2 at boot (real conflict)
+  PASS  relay released after cycle
+T1b inputs settle after power-on
+  PASS  startup waits for stable LOW without latching transient levels
+T2 LOW+LOW on K2 at boot is a latched conflict
   PASS  K2 faulted
-  PASS  fault names K2 + GPIO34/35
-  PASS  auto state FAULT
+  PASS  fault reports LOW and both pins
   PASS  start blocked
-  PASS  fault never auto-clears
   PASS  reset refused while conflict persists
+  PASS  fault stays latched after inputs recover
   PASS  reset accepted once the conflict is gone
-  PASS  after reset: must re-verify, not READY
-  PASS  no relay energized in whole T3
-T4 LOW+LOW at boot (K3 mid-stroke): safe homing, de-energize only
+  PASS  stable HOME enters READY after reset
+  PASS  reset never starts a trial
+T3 HIGH+HIGH at boot: release and wait for HOME
   PASS  K3 homed without ever energizing relay
-  PASS  combo reported
-T5 K1 stuck mid-stroke -> HOME_TIMEOUT
+T4 disconnected or stuck HOME signal
   PASS  HOME_TIMEOUT names K1 HOME GPIO32
   PASS  homing never energized relay
-T6 unstable input (K1 HOME flapping 5 ms)
+T5 unstable input (K1 HOME flapping 5 ms)
   PASS  INPUT_UNSTABLE names K1 HOME GPIO32
-T7 dead EXT sensor found by automatic trial run
-  PASS  EXT GPIO33 reported dead
+T6 dead EXT sensor fails an operator-started cycle
+  PASS  boot does not claim to detect a dead EXT sensor
+  PASS  operator starts cycle
+  PASS  EXT GPIO33 timeout reported
   PASS  all relays released after fault
-  PASS  K1 not confirmed
-T8 comm loss -> defined safe state
+T7 comm loss -> defined safe state
   PASS  web-started cycle running
   PASS  client heartbeat declared lost
-  PASS  web cycle aborted to HOME on comm loss
+  PASS  web cycle aborted on comm loss
   PASS  relays released
-T9 K4 manual verify + manual K4 independence
-  PASS  K4 trial: extended, returned, confirmed
+T8 explicit manual sensor verification
+  PASS  operator can request K4 verification
+  PASS  K4 moved and returned with both sensors observed
 
-Passed 48  Failed 0
+Passed 34  Failed 0

@@ -22,8 +22,6 @@ static constexpr uint32_t STEP_TIMEOUT_MS = 15000;   // per automatic step (back
 static constexpr uint32_t SAMPLE_PERIOD_MS = 10;
 static constexpr uint16_t STABLE_SAMPLES = 30;
 static constexpr uint32_t INIT_MIN_MS = 500;
-static constexpr bool AUTO_VERIFY_ON_BOOT = true;    // automatic trial run after power-on homing
-static constexpr uint32_t AUTO_VERIFY_DELAY_MS = 3000;  // pause after stable HOME before cylinders move
 static constexpr uint32_t INIT_WINDOW_MS = 3000;     // inputs still unstable after this => INPUT_UNSTABLE fault
 static constexpr uint32_t WIFI_RETRY_INTERVAL_MS = 10000;
 static constexpr uint32_t WIFI_CONNECT_TIMEOUT_MS = 25000;
@@ -109,7 +107,7 @@ struct Cylinder {
   bool outputDesired = false;
   Motion motion = Motion::UNKNOWN;
   uint32_t motionStartedAt = 0;
-  bool posConfirmed = false;  // POSITION_CONFIRMED: stable clean HOME + both sensors function-verified
+  bool posConfirmed = false;  // stable HOME indication, not proof that the sensors work
   bool testActive = false;    // controlled extend/return sensor test running (K4)
   char faultCode[32] = {0};
   char fault[96] = {0};
@@ -126,9 +124,6 @@ uint32_t initStartedAt = 0;
 uint8_t pendingVerify = 0;  // 1 = K1-K3 verification cycle, 2 = K4 verification
 bool cycleIsTest = false;
 bool cycleFromWeb = false;
-bool autoVerifyDone = false;     // K1-K3 trial run already attempted (never retried automatically)
-bool k4VerifyDone = false;
-uint32_t autoVerifyReadyAt = 0;  // when all K1-K3 became stable at HOME (countdown start)
 bool pendingStartFromWeb = false;
 // Client heartbeat: any /api or command request refreshes it; loss triggers the defined safe state.
 static constexpr uint32_t CLIENT_HEARTBEAT_TIMEOUT_MS = 5000;
@@ -330,10 +325,9 @@ void failCylinder(uint8_t i, const char* code, uint32_t now) {
   failCylinderEx(i, code, cylinder[i].name, now);
 }
 
-// Real HIGH+HIGH combination (both sensors active): reports the exact GPIOs.
 void failSensorConflict(uint8_t i, uint32_t now) {
   char detail[72];
-  snprintf(detail, sizeof(detail), "%s HOME GPIO%u + EXT GPIO%u both ACTIVE(HIGH)", cylinder[i].name,
+  snprintf(detail, sizeof(detail), "%s HOME GPIO%u + EXT GPIO%u both ACTIVE(LOW)", cylinder[i].name,
            (unsigned)homeInput[i].pin, (unsigned)extInput[i].pin);
   failCylinderEx(i, "SENSOR_COMBO_BOTH_ACTIVE", detail, now);
 }
@@ -440,10 +434,10 @@ bool anyAutoHoming() {
 
 const char* comboText(uint8_t i) {
   const bool h = homeInput[i].active(), e = extInput[i].active();
-  if (h && e) return "CONFLICT_HIGH_HIGH";
-  if (h) return "HOME_HIGH_LOW";
-  if (e) return "EXT_LOW_HIGH";
-  return "UNKNOWN_LOW_LOW";
+  if (h && e) return "CONFLICT_LOW_LOW";
+  if (h) return "HOME_LOW_HIGH";
+  if (e) return "EXT_HIGH_LOW";
+  return "UNKNOWN_HIGH_HIGH";
 }
 
 const char* posText(uint8_t i) {
@@ -457,12 +451,12 @@ const char* posText(uint8_t i) {
   return "UNKNOWN";
 }
 
-// POSITION_CONFIRMED needs a stable clean HOME reading AND proof (observed transitions) that both sensors work.
+// A clean HOME reading establishes the indicated position, not sensor health.
 void evaluateConfirmation() {
   for (uint8_t i = 0; i < 4; ++i) {
     Cylinder& c = cylinder[i];
     if (c.motion == Motion::FAULT || c.posConfirmed) continue;
-    if (c.motion == Motion::AT_HOME && sensorsVerified(i) && cleanHome(i)) {
+    if (c.motion == Motion::AT_HOME && cleanHome(i)) {
       c.posConfirmed = true;
       char event[64];
       snprintf(event, sizeof(event), "%s position CONFIRMED at HOME", c.name);
@@ -515,7 +509,7 @@ void commandAllHome(uint32_t now, bool aborted) {
 
 void processAutomaticSequence(uint32_t now) {
   if (autoState == AutoState::POWER_ON_INIT) {
-    // READY only after every K1-K3 position is CONFIRMED (stable HOME + verified sensors).
+    // READY requires stable HOME indications; no automatic trial movement.
     if (!anyCylinderFault() && autoCylindersConfirmed()) {
       autoState = AutoState::READY;
       recordEvent("K1-K3 positions CONFIRMED; controller READY");
@@ -626,32 +620,6 @@ void enforceCommSafeState(uint32_t now) {
   }
 }
 
-// Power-on trial run: proves HOME and EXT of every cylinder can change. One attempt only; a failure
-// latches a fault and waits for the operator (no retry loop). Fault reset re-arms it.
-void autoVerifyOnBoot(uint32_t now) {
-  if (!AUTO_VERIFY_ON_BOOT || anyCylinderFault() || pendingVerify || pendingWebStart) return;
-  String reason;
-  if (!autoVerifyDone) {
-    if (autoState == AutoState::POWER_ON_INIT && canVerifyAuto(reason)) {
-      if (autoVerifyReadyAt == 0) {
-        autoVerifyReadyAt = now ? now : 1;
-        recordEvent("HOME stable; automatic trial run in 3 s");
-      } else if ((uint32_t)(now - autoVerifyReadyAt) >= AUTO_VERIFY_DELAY_MS) {
-        autoVerifyDone = true;
-        autoVerifyReadyAt = 0;
-        startAutomaticCycle(now, true, false);
-      }
-    } else {
-      autoVerifyReadyAt = 0;
-    }
-  } else if (!k4VerifyDone && !isAutoRunning() && canVerifyK4(reason)) {
-    k4VerifyDone = true;
-    cylinder[K4].testActive = true;
-    beginExtend(K4, now);
-    recordEvent("K4 automatic trial run started");
-  }
-}
-
 void processRequests(uint32_t now) {
   // Abort has priority over every other request.
   if (pendingAbort) {
@@ -738,7 +706,7 @@ String makeStatusJson() {
   if (!startupInputsReady) initPhase = "SAMPLING";
   else if (anyCylinderFault() || autoState == AutoState::FAULT) initPhase = "FAULT";
   else if ((isAutoRunning() && cycleIsTest) || cylinder[K4].testActive) initPhase = "TRIAL_RUN";
-  else if (autoState == AutoState::POWER_ON_INIT) initPhase = anyAutoHoming() ? "HOMING" : "AWAITING_VERIFICATION";
+  else if (autoState == AutoState::POWER_ON_INIT) initPhase = anyAutoHoming() ? "HOMING" : "AWAITING_HOME";
   uint16_t minRun = 0xFFFF;
   for (uint8_t i = 0; i < 4; ++i) { minRun = min(minRun, homeInput[i].run); minRun = min(minRun, extInput[i].run); }
   const bool verifyAuto = [&]() { String r; return canVerifyAuto(r); }();
@@ -760,7 +728,6 @@ String makeStatusJson() {
   out += "\"inputsReady\":" + boolText(startupInputsReady) + ",";
   out += "\"initPhase\":" + jsonQuote(initPhase.c_str()) + ",";
   out += "\"initProgress\":" + String(startupInputsReady ? 100 : (int)min<uint32_t>(100, (uint32_t)minRun * 100 / STABLE_SAMPLES)) + ",";
-  out += "\"trialCountdownMs\":" + String(autoVerifyReadyAt ? (int32_t)AUTO_VERIFY_DELAY_MS - (int32_t)(now - autoVerifyReadyAt) : -1) + ",";
   out += "\"stableSamples\":" + String(STABLE_SAMPLES) + ",";
   out += "\"samplePeriodMs\":" + String(SAMPLE_PERIOD_MS) + ",";
   out += "\"canVerifyAuto\":" + boolText(verifyAuto) + ",";
@@ -995,7 +962,7 @@ try{await req(url,'POST');toast(okMsg||'命令已发送','good')}
 catch(e){toast('被拒绝/失败：'+e.message,'err')}
 finally{if(btn)btn.classList.remove('busy');poll()}}
 function verify(b,c,msg){if(confirm(msg))act(b,'/diag/verify?c='+c,'验证已受理')}
-const PHASE={SAMPLING:['info','采样中'],HOMING:['info','安全归位中'],TRIAL_RUN:['info','试运行验证中'],AWAITING_VERIFICATION:['warn','待功能验证'],CONFIRMED:['ok','已确认'],FAULT:['bad','故障']};
+const PHASE={SAMPLING:['info','采样中'],HOMING:['info','等待归位'],TRIAL_RUN:['info','手动验证中'],AWAITING_HOME:['warn','等待 HOME'],CONFIRMED:['ok','就绪'],FAULT:['bad','故障']};
 function pill(t,cls){return '<div class="pill '+cls+'">'+t+'</div>'}
 function podCard(c,k){
 const h=c.homeIn,e=c.extIn,fl=!!c.fault||c.conflict;
@@ -1035,7 +1002,7 @@ const cf=d.cylinders.filter(c=>c.conflict);
 if(cf.length){ban.className='show';ban.textContent='传感器冲突：'+cf.map(c=>c.name+' HOME GPIO'+c.homeIn.gpio+'(='+c.homeIn.raw+') + EXT GPIO'+c.extIn.gpio+'(='+c.extIn.raw+') 同时有效').join('；')+'。排除接线/传感器问题前禁止自动生产。'}
 else if(d.globalFault){ban.className='show';ban.textContent='故障：'+(d.autoFault||d.cylinders.filter(c=>c.fault).map(c=>c.name+' '+c.fault).join('；'))}
 chip('cDev','vDev',d.globalFault?'bad':(d.inputsReady?(d.autoReady||d.autoRunning?'ok':'warn'):'info'),d.globalFault?'故障':(d.inputsReady?(d.autoReady||d.autoRunning?'正常':'未确认'):'初始化'));
-chip('cPro','vPro',d.globalFault?'bad':(d.autoRunning||d.autoReady?'ok':'warn'),d.globalFault?'已停机':(d.autoRunning?'运行 '+d.autoStep+'/3':(d.autoReady?'就绪':(d.initPhase==='AWAITING_VERIFICATION'?'待验证':'待机'))));
+chip('cPro','vPro',d.globalFault?'bad':(d.autoRunning||d.autoReady?'ok':'warn'),d.globalFault?'已停机':(d.autoRunning?'运行 '+d.autoStep+'/3':(d.autoReady?'就绪':'待机')));
 ['s1','s2','s3'].forEach((id,i)=>{const n=i+1;let c='step';
 if(d.autoRunning||d.autoFaultActive){if(d.autoStep===n)c+=d.autoFaultActive?' bad':' active';else if(d.autoStep>n)c+=' done'}
 $(id).className=c});
@@ -1051,10 +1018,10 @@ chip('cInit','vInit',ph[0],ph[1]);
 const conf=d.cylinders.slice(0,3).every(c=>c.posConfirmed);
 chip('cConf','vConf',conf?'ok':(d.globalFault?'bad':'warn'),conf?'全部确认':(d.globalFault?'无法确认':'未确认'));
 $('initBar').style.width=d.initProgress+'%';
-$('initTxt').textContent=d.initPhase==='SAMPLING'?('连续采样中：每路输入需连续 '+d.stableSamples+' 次一致（每 '+d.samplePeriodMs+' ms）。此阶段不动作。')
-:d.initPhase==='TRIAL_RUN'?'试运行：气缸正按顺序伸出并回 HOME，以验证 HOME/EXT 传感器。可在概览页“中止回 HOME”。':(d.initPhase==='AWAITING_VERIFICATION'&&d.trialCountdownMs>=0)?'归位完成，'+Math.ceil(d.trialCountdownMs/1000)+' 秒后自动试运行（气缸将动作，请确认行程区域安全）。'
-:d.initPhase==='AWAITING_VERIFICATION'?'已归位但传感器功能尚未验证（需看到 HOME/EXT 均发生变化）。未验证前不会进入 READY。'
-:d.initPhase==='HOMING'?'正在安全归位（仅释放继电器，不会伸出气缸），超时将报故障。':'';
+$('initTxt').textContent=d.initPhase==='SAMPLING'?('连续采样中：每路输入需连续 '+d.stableSamples+' 次一致（每 '+d.samplePeriodMs+' ms）。继电器已释放。')
+:d.initPhase==='TRIAL_RUN'?'手动验证：气缸正伸出并回 HOME。可在概览页“中止回 HOME”。'
+:d.initPhase==='HOMING'?'继电器已释放，等待 HOME 信号；超时将报故障。释放继电器可能使气缸运动。'
+:d.initPhase==='CONFIRMED'?'HOME 信号已确认，等待手动启动。上电不会自动试运行；此状态不证明传感器功能正常。':'';
 $('podFault').textContent=d.autoFault?('故障：'+d.autoFault):(d.cylinders.some(c=>c.fault)?'故障：'+d.cylinders.filter(c=>c.fault).map(c=>c.fault).join('；'):'');
 $('podList').innerHTML=d.cylinders.map(podCard).join('');
 $('bVerAuto').disabled=!d.canVerifyAuto;$('bVerK4').disabled=!d.canVerifyK4;$('bReset2').disabled=!d.globalFault;
@@ -1241,8 +1208,7 @@ void handleFaultReset() {
     sendJson(409, "{\"ok\":false,\"error\":\"inputs_still_unstable\"}");
     return;
   }
-  // The fault is cleared only by the operator, and the cylinder must then re-prove its position:
-  // verification state is wiped, motion becomes UNKNOWN and a safe (de-energize only) homing starts.
+  // The fault is cleared only by the operator; release the relay and recheck HOME.
   const uint32_t now = millis();
   for (uint8_t i = 0; i < 4; ++i) {
     const bool faulted = cylinder[i].motion == Motion::FAULT;
@@ -1257,9 +1223,6 @@ void handleFaultReset() {
   }
   autoFault[0] = '\0';
   if (autoState == AutoState::FAULT) autoState = AutoState::POWER_ON_INIT;
-  autoVerifyDone = false;
-  k4VerifyDone = false;
-  autoVerifyReadyAt = 0;
   recordEvent("Fault reset by operator; safe re-homing started");
   sendJson(200, "{\"ok\":true}");
 }
@@ -1403,8 +1366,8 @@ void setup() {
   // GPIO34/35/36/39 are input-only with no internal pull resistors.
   const bool internalPullup[4] = {true, false, false, true};
   for (uint8_t i = 0; i < 4; ++i) {
-    homeInput[i].begin(HOME_PINS[i], internalPullup[i], HIGH);
-    extInput[i].begin(EXT_PINS[i], internalPullup[i], HIGH);
+    homeInput[i].begin(HOME_PINS[i], internalPullup[i], LOW);
+    extInput[i].begin(EXT_PINS[i], internalPullup[i], LOW);
   }
   startInput.begin(START_PIN, true, LOW);
   pinMode(UV_PIN, OUTPUT);
@@ -1451,7 +1414,6 @@ void loop() {
     handlePhysicalStart(now);
     processRequests(now);
     processAutomaticSequence(now);
-    autoVerifyOnBoot(now);
   }
   applyOutputs();
 }
